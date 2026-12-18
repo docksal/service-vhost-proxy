@@ -1,12 +1,13 @@
-FROM openresty/openresty:1.19.9.1-5-alpine
+FROM openresty/openresty:1.31.9.1-alpine
 
 # amd64 / arm64
 ARG TARGETARCH
 
+# docker-cli comes from Alpine (kept current by rebuilding), so it is no longer downloaded as a static binary.
 RUN set -xe; \
 	apk add --update --no-cache \
 		bash \
-		curl \
+		docker-cli \
 		sudo \
 		supervisor \
 	; \
@@ -16,31 +17,20 @@ RUN set -xe; \
 	addgroup -S nginx; \
 	adduser -D -S -h /var/cache/nginx -s /sbin/nologin -G nginx nginx
 
-ARG DOCKER_VERSION=20.10.12
-ARG DOCKER_GEN_VERSION=0.14.7
-ARG GOMPLATE_VERSION=3.10.0
+ARG DOCKER_GEN_VERSION=0.18.0
+ARG GOMPLATE_VERSION=5.3.1
 
-# Install docker client binary (if not mounting binary from host)
+# Install docker-gen and gomplate (curl is a build-time dependency only)
+# IMPORTANT: DO NOT used the "slim" gomplate version - it's broken on arm64.
+ARG DOCKER_GEN_TARFILE=docker-gen-alpine-linux-${TARGETARCH}-${DOCKER_GEN_VERSION}.tar.gz
 RUN set -xe; \
-	# x86_64 / aarch64
-	UNAMEARCH=$(uname -m); \
-	curl -sSL -O "https://download.docker.com/linux/static/stable/${UNAMEARCH}/docker-${DOCKER_VERSION}.tgz"; \
-	tar zxf docker-$DOCKER_VERSION.tgz; \
-	mv docker/docker /usr/local/bin ; \
-	rm -rf docker*
-
-# Install docker-gen
-ARG DOCKER_GEN_TARFILE=docker-gen-alpine-linux-${TARGETARCH}-$DOCKER_GEN_VERSION.tar.gz
-RUN set -xe; \
-	curl -sSL -O "https://github.com/nginx-proxy/docker-gen/releases/download/${DOCKER_GEN_VERSION}/${DOCKER_GEN_TARFILE}"; \
-	tar -C /usr/local/bin -xvzf $DOCKER_GEN_TARFILE; \
-	rm $DOCKER_GEN_TARFILE
-
-# Install gomplate
-# IMPORTANT: DO NOT used the "slim" version - it's broken on arm64.
-RUN set -xe; \
-	curl -sSL https://github.com/hairyhenderson/gomplate/releases/download/v${GOMPLATE_VERSION}/gomplate_linux-${TARGETARCH} -o /usr/local/bin/gomplate; \
-	chmod +x /usr/local/bin/gomplate
+	apk add --no-cache --virtual .fetch-deps curl; \
+	curl -fsSL -O "https://github.com/nginx-proxy/docker-gen/releases/download/${DOCKER_GEN_VERSION}/${DOCKER_GEN_TARFILE}"; \
+	tar -C /usr/local/bin -xvzf ${DOCKER_GEN_TARFILE}; \
+	rm ${DOCKER_GEN_TARFILE}; \
+	curl -fsSL https://github.com/hairyhenderson/gomplate/releases/download/v${GOMPLATE_VERSION}/gomplate_linux-${TARGETARCH} -o /usr/local/bin/gomplate; \
+	chmod +x /usr/local/bin/gomplate; \
+	apk del .fetch-deps
 
 RUN set -xe; \
 	# Symlink openresety config folder to /etc/nginx to preserver full compatibility with original nginx setup
