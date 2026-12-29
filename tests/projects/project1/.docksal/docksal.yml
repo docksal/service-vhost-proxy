@@ -1,5 +1,3 @@
-version: "3"
-
 services:
   web:
     image: ealen/echo-server:0.5.1
