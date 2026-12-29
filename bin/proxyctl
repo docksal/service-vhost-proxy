@@ -38,13 +38,12 @@ lookup ()
 	local vhost="$1"
 	[[ "$vhost" == "" ]] && log "ERROR: Empty virtual host." && return 1
 
-	# Match vhost to the primary project container (exact match only)
+	# Match vhost to any project container (exact match only)
 	local project_name
 	local container_id
 	
-	# Filter: primary containers with a defined virtual host
+	# Empty for standalone containers, which do not belong to a project
 	project_name=$(docker ps -a \
-		--filter "label=io.docksal.project-root" \
 		--filter "label=io.docksal.virtual-host=$vhost" \
 		--format '{{.Label "com.docker.compose.project"}}')
 

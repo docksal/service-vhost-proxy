@@ -234,6 +234,32 @@ _healthcheck_wait ()
 	unset output
 }
 
+@test "Proxy matches virtual hosts of secondary project containers to the project" {
+	[[ ${SKIP} == 1 ]] && skip
+
+	# Add stopped secondary containers: one with a single host, one with multiple hosts
+	${DOCKER} rm -vf secondary-single secondary-multi &>/dev/null || true
+	${DOCKER} create --name secondary-single \
+		--label=com.docker.compose.project=project2 \
+		--label=io.docksal.virtual-host="pma-project2.docksal.site" \
+		ealen/echo-server:0.5.1
+	${DOCKER} create --name secondary-multi \
+		--label=com.docker.compose.project=project2 \
+		--label=io.docksal.virtual-host="ide-project2.docksal.site,ide-project2.docksal.site.*" \
+		ealen/echo-server:0.5.1
+
+	run make exec -e CMD='proxyctl lookup pma-project2.docksal.site'
+	local single="$output"
+	run make exec -e CMD='proxyctl lookup ide-project2.docksal.site'
+	local multi="$output"
+
+	# Cleanup before assertions, so that a failure does not affect other tests
+	${DOCKER} rm -vf secondary-single secondary-multi &>/dev/null || true
+
+	[[ "$single" =~ "project project2" ]]
+	[[ "$multi" =~ "project project2" ]]
+}
+
 @test "Proxy cleans up non-permanent projects after \"${PROJECT_DANGLING_TIMEOUT}\" of inactivity" {
 	[[ ${SKIP} == 1 ]] && skip
 
