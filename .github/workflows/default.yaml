@@ -136,6 +136,9 @@ jobs:
         working-directory: ${{ env.BUILD_DIR }}
         env:
           BUILD_IMAGE_TAG: ${{ env.BUILD_IMAGE_TAG }}-${{ env.GIT_SHA7 }}-${{ env.ARCH }}
+          # In CI, fin binds the proxy to 0.0.0.0:443, which fails on runners where GitHub's own proxy holds 127.0.0.2:443.
+          # Without CI set, fin binds to DOCKSAL_IP. See https://github.com/actions/runner-images/issues/15496
+          CI: ""
         run: |
           # Install Docksal using the passed DOCKSAL_VERSION value
           curl -sSL http://get.docksal.io | bash
