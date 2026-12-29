@@ -77,7 +77,9 @@
 ## User privilege specification
 ##
 root ALL=(ALL) ALL
-nginx ALL=(ALL) NOPASSWD: ALL
+# nginx may only run proxyctl as root, passing through the few variables proxyctl reads.
+Defaults:nginx env_keep += "DEBUG_LOG STATS_LOG PROJECT_AUTOSTART PROJECT_INACTIVITY_TIMEOUT PROJECT_DANGLING_TIMEOUT"
+nginx ALL=(root) NOPASSWD: /usr/local/bin/proxyctl
 
 ## Uncomment to allow members of group wheel to execute any command
 # %wheel ALL=(ALL) ALL

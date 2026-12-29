@@ -71,7 +71,7 @@ if (lock_timestamp == 0) then
 
     -- Lanch project start script
     -- os.execute returns multiple values starting with Lua 5.2
-    local cmd = "sudo -E /usr/local/bin/proxyctl wakeup " .. host
+    local cmd = "sudo /usr/local/bin/proxyctl wakeup " .. host
     local status, exit, exit_code = os.execute(cmd)
 
     -- Debug return codes
